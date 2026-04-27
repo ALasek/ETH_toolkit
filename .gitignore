@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editors and OS files
+.DS_Store
+Thumbs.db
+
+# Claude Code settings
+.claude/
+
+# Generated figures and logs
+*.log
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.svg
+*.pdf
+*.eps
+
+# Generated numerical outputs
+*.npy
+*.npz
+*.pickle
+*.pkl
+
+# Compilation and binary artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exp
+*.pdb
+*.ilk
+*.exe
+*.out
+*.class
+*.pyd
+
+# Build directories
+build/
+dist/
+bin/
+Debug/
+Release/
+
+# Local notebooks and scratch files
+.ipynb_checkpoints/
+*.pickle
+*.jpg

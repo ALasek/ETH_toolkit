@@ -1,0 +1,883 @@
+
+
+
+import numpy as np
+from scipy import sparse as sp
+from scipy.linalg import expm, logm, sqrtm
+from scipy import special
+from numpy import linalg as LA
+import scipy.optimize
+import matplotlib.pyplot as plt
+from scipy.optimize import curve_fit
+import pickle
+from matplotlib.font_manager import FontProperties
+import math
+from scipy.io import loadmat
+import qutip
+import csv
+import random as rnd
+import time
+# from sklearn.metrics import r2_score
+import warnings
+from qutip.utilities import clebsch
+from mpl_toolkits import mplot3d
+start = time.time()
+from matplotlib import cm
+from mpl_toolkits.mplot3d import Axes3D
+import os
+import glob
+import re
+from multiprocessing import shared_memory
+import multiprocessing
+import random
+
+
+def pauli_sum(sigma,n):
+    #works only for 5 or more qubits
+    outvar=np.zeros((2**n,2**n))+(1j)*np.zeros((2**n,2**n), dtype=np.complex64)
+    for ll in range(n):
+        arr=[np.array([[1,0],[0,1]], dtype=np.complex64)]*n
+        arr[ll]=sigma
+        temp=arr[0]
+        for kk in range(1,n):
+            temp=np.kron(temp,arr[kk])
+        outvar=outvar+temp
+    return outvar
+
+def pauli_single(sigma,ind,n):
+    #works only for 5 or more qubits
+    
+    arr=[np.array([[1,0],[0,1]], dtype=np.complex64)]*n
+    arr[ind]=sigma
+    temp=arr[0]
+    for kk in range(1,n):
+        temp=np.kron(temp,arr[kk])
+    
+    return temp
+
+
+def pauli_kron(sigma,n,pair):
+    arr=[np.array([[1,0],[0,1]],dtype=np.complex64)]*n
+    arr[pair[0]]=sigma
+    arr[pair[1]]=sigma
+    outvar=arr[0]
+    for ll in range(1,n):
+            outvar=np.kron(outvar,arr[ll])
+    return outvar
+
+def pauli_kron_two(sigma1,sigma2,n,pair):
+    arr=[np.array([[1,0],[0,1]],dtype=np.complex64)]*n
+    arr[pair[0]]=sigma1
+    arr[pair[1]]=sigma2
+    outvar=arr[0]
+    for ll in range(1,n):
+            outvar=np.kron(outvar,arr[ll])
+    return outvar
+
+
+
+def cfitlin(x,a,b):
+    return a*np.float64(x)+b
+
+def cfit(x,a,b):
+    return a*x**b
+
+def cfit2(x,a,b,c):
+    return (a*x**b)+c
+
+def cfitNorm(x,a,mu,var):
+    return a*np.exp(-((x-mu)**2)/var)
+
+def cfitLorentz(x,a,mu,var):
+    return a*(1/np.pi)*(var/((x-mu)**2+var**2))
+
+def GOE_beta1(x,a,b):
+    return a*x*np.exp(-b*x**2)
+
+def GOE_beta2(x,a,b):
+    return a*(x**2)*np.exp(-b*x**2)
+
+def Poisson(x,a,b):
+    return a*np.exp(-b*x)
+
+def fidelity(rho,sigma):
+    return np.real(np.trace(sqrtm(sqrtm(rho)@sigma@sqrtm(rho))))
+
+def find_nearest(array, value):
+    array = np.asarray(array)
+    idx = (np.abs(array - value)).argmin()
+    return [array[idx],idx]
+
+
+def norm_comm(A,B):
+    return np.count_nonzero(A@B-B@A)
+
+def BackgroundAvOpt(Xaxis,Yaxis,inputA,outputA,windowX,windowY):
+    sizeX=inputA.shape[0]
+    sizeY=inputA.shape[1]
+    
+    i=0
+    j=0
+    
+    avsizebotX=find_nearest(Xaxis,Xaxis[sizeX//2]-windowX/2)[1]
+    avsizetopX=find_nearest(Xaxis,Xaxis[sizeX//2]+windowX/2)[1]
+    avsizebotY=find_nearest(Yaxis,Yaxis[sizeY//2]-windowY/2)[1]
+    avsizetopY=find_nearest(Yaxis,Yaxis[sizeY//2]+windowY/2)[1]
+
+    # avsizeX=(avsizetopX-avsizebotX)//2
+    # avsizeY=(avsizetopY-avsizebotY)//2
+        
+    #np.mean
+    prevAv=np.sum((inputA[0:avsizetopX,0:avsizetopY].ravel()))
+    prevAv=prevAv/np.count_nonzero(inputA[0:avsizetopX,0:avsizetopY].ravel())
+    outputA[0,0]=prevAv
+
+    step=1
+
+
+    # avsizebotYprev=avsizebotY
+    # avsizetopYprev=avsizetopY
+    # avsizebotXprev=avsizebotX
+    # avsizetopXprev=avsizetopX
+    for i in range(0,sizeX):
+        for j in range(0,sizeY):
+            #np.mean
+            outputA[i,j]=sum(abs(inputA[max(i-avsizebotX,0):min(i+avsizebotX,sizeX-1),max(j-avsizebotY,0):min(j+avsizebotY,sizeY-1)].ravel()))
+            #prevAv=outputA[i,j]
+            outputA[i,j]= outputA[i,j]/np.count_nonzero(abs(inputA[max(i-avsizebotX,0):min(i+avsizebotX,sizeX-1),max(j-avsizebotY,0):min(j+avsizebotY,sizeY-1)].ravel()))
+
+
+def BackgroundAv(Xaxis,Yaxis,inputA,outputA,windowX,windowY):
+    sizeX=inputA.shape[0]
+    sizeY=inputA.shape[1]
+    
+    i=0
+    j=0
+    
+    avsizebotX=find_nearest(Xaxis,Xaxis[sizeX//2]-windowX/2)[1]
+    avsizetopX=find_nearest(Xaxis,Xaxis[sizeX//2]+windowX/2)[1]
+    avsizebotY=find_nearest(Yaxis,Yaxis[sizeY//2]-windowY/2)[1]
+    avsizetopY=find_nearest(Yaxis,Yaxis[sizeY//2]+windowY/2)[1]
+
+    # avsizeX=(avsizetopX-avsizebotX)//2
+    # avsizeY=(avsizetopY-avsizebotY)//2
+        
+    #np.mean
+    prevAv=np.sum((inputA[0:avsizetopX,0:avsizetopY].ravel()))
+    prevAv=prevAv/np.count_nonzero(inputA[0:avsizetopX,0:avsizetopY].ravel())
+    outputA[0,0]=prevAv
+
+    step=1
+
+
+    # avsizebotYprev=avsizebotY
+    # avsizetopYprev=avsizetopY
+    # avsizebotXprev=avsizebotX
+    # avsizetopXprev=avsizetopX
+    for i in range(0,sizeX):
+        for j in range(0,sizeY):
+            #np.mean
+            outputA[i,j]=np.sum(abs(inputA[max(i-avsizebotX,0):min(i+avsizebotX,sizeX-1),max(j-avsizebotY,0):min(j+avsizebotY,sizeY-1)].ravel()))
+            outputA[i,j]= outputA[i,j]/np.count_nonzero(abs(inputA[max(i-avsizebotX,0):min(i+avsizebotX,sizeX-1),max(j-avsizebotY,0):min(j+avsizebotY,sizeY-1)].ravel()))
+
+
+def CoarsegrainAvSqAlt(Xaxis,Yaxis,inputA,outputA,windowX,windowY):
+    sizeX=inputA.shape[0]
+    sizeY=inputA.shape[1]
+    
+    i=0
+    j=0
+    
+    avsizebotX=find_nearest(Xaxis,Xaxis[sizeX//2]-windowX/2)[1]
+    avsizetopX=find_nearest(Xaxis,Xaxis[sizeX//2]+windowX/2)[1]
+    avsizebotY=find_nearest(Yaxis,Yaxis[sizeY//2]-windowY/2)[1]
+    avsizetopY=find_nearest(Yaxis,Yaxis[sizeY//2]+windowY/2)[1]
+
+    # avsizeX=(avsizetopX-avsizebotX)//2
+    # avsizeY=(avsizetopY-avsizebotY)//2
+        
+    #np.mean
+    prevAv=np.sum((inputA[0:avsizetopX,0:avsizetopY].ravel())**2)
+    prevAv=prevAv/np.count_nonzero(inputA[0:avsizetopX,0:avsizetopY].ravel())
+    outputA[0,0]=prevAv
+
+    step=1
+
+
+    # avsizebotYprev=avsizebotY
+    # avsizetopYprev=avsizetopY
+    # avsizebotXprev=avsizebotX
+    # avsizetopXprev=avsizetopX
+    for i in range(0,sizeX):
+        for j in range(0,sizeY):
+            #np.mean
+            outputA[i,j]=np.sum(abs(inputA[max(i-avsizebotX,0):min(i+avsizebotX,sizeX-1),max(j-avsizebotY,0):min(j+avsizebotY,sizeY-1)].ravel())**2)
+            outputA[i,j]= outputA[i,j]/np.count_nonzero(abs(inputA[max(i-avsizebotX,0):min(i+avsizebotX,sizeX-1),max(j-avsizebotY,0):min(j+avsizebotY,sizeY-1)].ravel()))
+
+def RemoveFraction(frac, elements):
+    out=[]
+    for e in elements:
+        if rnd.random()>=frac:
+            out.append(e)
+    return out
+    
+
+def densityOS(energies, out, window):
+    for i in range(0, len(out)):
+        
+        window_min= energies[i] - window/2
+        window_max= energies[i] + window/2
+        for j in range(0, len(energies)):
+            if energies[j]>=window_min and  energies[j]<=window_max:
+                out[i]=out[i]+1
+            
+            
+
+def withinEps(a,b,eps):
+    if abs(a - b) <= eps:
+        return True
+    else:
+        return False
+    
+    
+    
+
+                
+    
+def ChunktaskBoth(inds, chunkX1, chunkY1,offdiag_filterM1_chunk,chunkX2, chunkY2,offdiag_filterM2_chunk,l, Ef2,dvalf2,omegaEf2,  result_queue1,result_queue2): 
+ 
+    existing_shm1 = shared_memory.SharedMemory(name=chunkX1)
+    x1_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm1.buf)
+ 
+    existing_shm2 = shared_memory.SharedMemory(name=chunkY1)
+    y1_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm2.buf)
+    
+    existing_shm3 = shared_memory.SharedMemory(name=offdiag_filterM1_chunk)
+    m1_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm3.buf)
+    
+    existing_shm4 = shared_memory.SharedMemory(name=chunkX2)
+    x2_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm4.buf)
+ 
+    existing_shm5 = shared_memory.SharedMemory(name=chunkY2)
+    y2_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm5.buf)
+    
+    existing_shm6 = shared_memory.SharedMemory(name=offdiag_filterM2_chunk)
+    m2_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm6.buf)
+    
+    # i_offset=inds[0]
+
+
+    indsf2_1=[]
+    Esf2_1=[]
+    OffdiagvalsWindow1=[]
+    indsf2_2=[]
+    Esf2_2=[]
+    OffdiagvalsWindow2=[]
+    for i in inds:
+        x1=x1_arr[i]
+        y1=y1_arr[i]
+        
+        x2=x2_arr[i]
+        y2=y2_arr[i]
+        
+        if ((x1+y1 )/2)<= (Ef2 +dvalf2) and ((x1+y1 )/2)>= (Ef2 -dvalf2):
+            if ((x1-y1)<= (omegaEf2 +dvalf2)  and  (x1-y1)>= (omegaEf2 -dvalf2)):# or ((Obs_offdiag_filterM_EsX1[p]-Obs_offdiag_filterM_EsY1[p])<= (-omegaEf2 +dvalf2)  and  (Obs_offdiag_filterM_EsX1[p]-Obs_offdiag_filterM_EsY1[p])>= (-omegaEf2 -dvalf2)):
+        # if abs(Ef2-(Obs_offdiag_filterM_EsX[p]+Obs_offdiag_filterM_EsY[p] )/2)<=dvalf2:
+         #     if abs(omegaEf2-(Obs_offdiag_filterM_EsX[p]-Obs_offdiag_filterM_EsY[p] ))<=dvalf2:
+                indsf2_1.append(i)
+                Esf2_1.append([x1,y1])
+                OffdiagvalsWindow1.append(m1_arr[i])
+    
+        if ((x2+y2 )/2)<= (Ef2 +dvalf2) and ((x2+y2 )/2)>= (Ef2 -dvalf2):
+            if ((x2-y2)<= (omegaEf2 +dvalf2)  and  (x2-y2)>= (omegaEf2 -dvalf2)):# or ((Obs_offdiag_filterM_EsX1[p]-Obs_offdiag_filterM_EsY1[p])<= (-omegaEf2 +dvalf2)  and  (Obs_offdiag_filterM_EsX1[p]-Obs_offdiag_filterM_EsY1[p])>= (-omegaEf2 -dvalf2)):
+        # if abs(Ef2-(Obs_offdiag_filterM_EsX[p]+Obs_offdiag_filterM_EsY[p] )/2)<=dvalf2:
+         #     if abs(omegaEf2-(Obs_offdiag_filterM_EsX[p]-Obs_offdiag_filterM_EsY[p] ))<=dvalf2:
+                indsf2_2.append(i)
+                Esf2_2.append([x2,y2])
+                OffdiagvalsWindow2.append(m2_arr[i])
+                
+    if len(indsf2_1)>0:
+        result_queue1.put([indsf2_1,Esf2_1,OffdiagvalsWindow1])
+    if len(indsf2_2)>0:
+        result_queue2.put([indsf2_2,Esf2_2,OffdiagvalsWindow2])
+    
+    
+def ChunktaskByOmegas(qind,j, chunkX1, chunkY1,offdiag_filterM1_chunk,chunkX2, chunkY2,offdiag_filterM2_chunk,l, Ef2,dvalf2,omegaEf2,densityOSall,DOSwindow,  result_queue): 
+ 
+    indsf2_1=[]
+    Esf2_1=[]
+    
+    indsf2_2=[]
+    Esf2_2=[]
+    
+    
+    indsf2pair1_1=[]
+    indsf2pair2_1=[]
+    Esf2pair1_1=[]
+    Esf2pair2_1=[]
+    
+    indsf2pair1_2=[]
+    indsf2pair2_2=[]
+    Esf2pair1_2=[]
+    Esf2pair2_2=[]
+    
+    
+    OffdiagvalsWindow1=[]
+    OffdiagvalsWindow2=[]
+ 
+    
+    
+    existing_shm1 = shared_memory.SharedMemory(name=chunkX1)
+    x1_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm1.buf)
+ 
+    existing_shm2 = shared_memory.SharedMemory(name=chunkY1)
+    y1_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm2.buf)
+    
+    existing_shm3 = shared_memory.SharedMemory(name=offdiag_filterM1_chunk)
+    m1_arr = np.ndarray([l,1], dtype=np.float32, buffer=existing_shm3.buf)
+    
+
+
+
+    indsf2_1=[]
+    Esf2_1=[]
+    OffdiagvalsWindow1=[]
+    indsf2_2=[]
+    Esf2_2=[]
+    OffdiagvalsWindow2=[]
+    for i in range(l):
+        x1=x1_arr[i][0]
+        y1=y1_arr[i][0]
+        
+
+        
+        if not withinEps(x1,y1,1e-7):##((not np.isnan(m1)) and(not np.isnan(m2)) and abs(m1)<10 and abs(m2)<10):
+        
+            if ((x1+y1 )/2)<= (Ef2 +dvalf2) and ((x1+y1 )/2)>= (Ef2 -dvalf2):
+                if (((x1-y1)<= (omegaEf2 +dvalf2)  and  (x1-y1)>= (omegaEf2 -dvalf2))):# or (((x1-y1)<=(-omegaEf2+dvalf2)) and ((x1-y1)>=(-omegaEf2-dvalf2))):# or ((Obs_offdiag_filterM_EsX1[p]-Obs_offdiag_filterM_EsY1[p])<= (-omegaEf2 +dvalf2)  and  (Obs_offdiag_filterM_EsX1[p]-Obs_offdiag_filterM_EsY1[p])>= (-omegaEf2 -dvalf2)):
+            # if abs(Ef2-(Obs_offdiag_filterM_EsX[p]+Obs_offdiag_filterM_EsY[p] )/2)<=dvalf2:
+             #     if abs(omegaEf2-(Obs_offdiag_filterM_EsX[p]-Obs_offdiag_filterM_EsY[p] ))<=dvalf2:
+                 
+                 
+                    # indsf2_1.append(i)
+                    # Esf2_1.append([x1,y1])
+                    
+                    
+                    OffdiagvalsWindow1.append(m1_arr[i][0])
+        
+
+    c_nm=len(OffdiagvalsWindow1)
+    
+    if c_nm>0:
+    
+        f2_1_element=np.std(OffdiagvalsWindow1)**2
+        
+
+        
+        d=densityOSall[j[0]]
+        countsDOS=d[0]
+        XDOS=d[1]
+        
+        [DOSval, DOSind]=find_nearest(XDOS, Ef2)
+        
+        DOS_f2=countsDOS[DOSind]/DOSwindow
+        
+        
+        
+        f2_1_element=f2_1_element*DOS_f2#/np.sqrt(c_nm)
+        
+        print(c_nm)
+    else:
+        f2_1_element=0
+        print(c_nm)
+        print('zero')
+
+        
+    result_queue.put([qind,f2_1_element,0,0])
+
+
+
+
+
+if __name__ == "__main__":
+        
+    # time.sleep(60*60)
+    
+    TSTART=time.time()
+    
+    # Es=[0.0]
+    # Es=[-0.3,-0.2,-0.1,0.0,0.1,0.2,0.3]
+    
+    varname = str(random.randint(1000, 9999))
+
+    # choseJs=[[3,3]]
+    
+    FitOffdiag='G'
+    Obs1_name='ObsT00midJD'
+    Obs2_name='ObsT10mid'
+    
+    # E0s=[0.0,4.0, 7.3, 8.0, 11.0, 14.0]
+    # E0s=[10.751157760000002, -10.055564890000001] 
+    E0s=[12.158451080000003,-11.336200730000002,0.0]
+    
+    k=int(Obs1_name[4])
+    
+    Jtarget=-1
+    
+    if Jtarget>-1:
+        choseJs=[Jtarget-k,Jtarget+k]
+    else:
+        choseJs=[-1]
+        
+    
+    timeout=10
+    
+    filterM=False
+    
+    processlimit=70
+    
+    dvalf2=0.1
+     
+    nqubits=18
+    #nqubitsA=[6,7,8,9,10,11,12]
+    
+    Delta=1
+    
+    omega2_step=0.06#0.020
+    
+    omega2_limits=4
+    
+    # Es=np.arange(E0-omega2_limits/2,E0+omega2_limits/2 +0.001,omega2_step/2 )
+    
+    hist_size=35
+    
+    hist_size_gaps=50
+    
+
+    #E_windows=[0.03,0.05,0.075,0.1,0.15,0.2]
+    
+    E_window=2
+    # HistWindowL=0.1
+    # HistWindowW=0.1
+    # HistWindowBGOffset=0.6
+    
+    # CGwindow=0.1
+    
+    # DOSwindow=0.3
+    
+    Debug=[]
+    
+    DebugFs=[]
+    
+    diag_hists=np.empty(hist_size+1)  
+    offdiag_hists=np.empty(hist_size+1)    
+    diag_counts=np.empty(hist_size)  
+    offdiag_counts=np.empty(hist_size)  
+    
+    
+    vars_diag=0
+    vars_offdiag=0
+    
+    vars_err_diag=0
+    vars_err_offdiag=0
+    
+    vars_ratio=0
+    
+    
+    Obs1folder="Heis_"+Obs1_name
+    Obs2folder="Heis_"+Obs2_name
+    
+    Obs1files = glob.glob(Obs1folder+'//pickles//Q='+str(nqubits)+'*Histogram'+'*.pickle')
+    Obs2files=  glob.glob(Obs2folder+'//pickles//Q='+str(nqubits)+'*Histogram'+'*.pickle')
+    
+
+#
+    jjs=[]
+    
+    for file in Obs1files:
+        jj=  re.findall(r'\[(.*?)\]', file)
+        ind= jj[0].index(',')
+        jjs.append([int(jj[0][:ind]),int(jj[0][(ind+2):])])
+
+    
+
+
+
+    with open('.//pickles//'+'Q='+str(nqubits)+'DOS.pickle', 'rb') as f:
+        [densityOSall, DOSwindow] = pickle.load(f)
+
+
+    
+    OffdiagGaussFits=[]
+    
+    print('all jjs: ')
+    print(jjs)
+    
+    donejj=[]
+    
+    for j in jjs:
+        
+        
+        if choseJs[0]==-1 or ((j[0]+j[1])/2   >= choseJs[0] and (j[0]+j[1])/2 <= choseJs[1])   :
+        
+        
+            title1 ='Q='+str(nqubits)+' '+str(Obs1_name)+ 'Scatter offdiagonal  elements s=' +str((j))+'_transition_Delta'+str(Delta)
+            title2 ='Q='+str(nqubits)+' '+str(Obs2_name)+ 'Scatter offdiagonal  elements s=' +str((j))+'_transition_Delta'+str(Delta)
+            
+            
+            
+            if os.path.exists('Heis_'+Obs1_name+'//pickles//'+'Q='+str(nqubits)+' '+Obs1_name+'Histogram offdiagonal elements s='+str(j)+'_transition_Delta1'+'.pickle'): #and os.path.exists('Heis_'+Obs2_name+'//pickles//'+'Q='+str(nqubits)+' '+Obs2_name+'Histogram offdiagonal elements s='+str(j)+'_transition_Delta1.pickle'):
+                
+                print('j=')
+                print(str(j))
+                
+                print('reding file')
+                print('Heis_'+Obs1_name+'//pickles//'+'Q='+str(nqubits)+' '+Obs1_name+'Histogram offdiagonal elements s='+str(j)+'_transition_Delta1'+'.pickle')
+                
+                    
+                with open('Heis_'+Obs1_name+'//pickles//'+'Q='+str(nqubits)+' '+Obs1_name+'Histogram offdiagonal elements s='+str(j)+'_transition_Delta1'+'.pickle', 'rb') as f:
+                    [Obs_offdiag_filterM_EsX1, Obs_offdiag_filterM_EsY1,Obs_offdiag_filterM1]=pickle.load(f)
+                    
+                    
+                
+                # with open('Heis_'+Obs2_name+'//pickles//'+'Q='+str(nqubits)+' '+Obs2_name+'Histogram offdiagonal elements s='+str(j)+'_transition_Delta1.pickle', 'rb') as f:
+                #     [Obs_offdiag_filterM_EsX2, Obs_offdiag_filterM_EsY2,Obs_offdiag_filterM2]=pickle.load(f)
+                
+                Obs_offdiag_filterM_EsX2=[]
+                Obs_offdiag_filterM_EsY2=[]
+                Obs_offdiag_filterM2=[]
+                
+                    # Debug.append([unique_jj1[j], max(Obs_offdiag_filterM1), max(Obs_offdiag_filterM2), np.std(Obs_offdiag_filterM1), np.std(Obs_offdiag_filterM2)])
+        
+                nu=j[1]-j[0]      
+                    
+                Obs_offdiag_filterM_EsX1=np.array(Obs_offdiag_filterM_EsX1)
+                Obs_offdiag_filterM_EsY1=np.array(Obs_offdiag_filterM_EsY1)
+                
+                
+                #Divide by nqubits??
+                
+                # Obs_offdiag_filterM_EsX1=Obs_offdiag_filterM_EsX1/nqubits
+                # Obs_offdiag_filterM_EsX2=Obs_offdiag_filterM_EsX2/nqubits
+                # Obs_offdiag_filterM_EsY1=Obs_offdiag_filterM_EsY1/nqubits
+                # Obs_offdiag_filterM_EsY2=Obs_offdiag_filterM_EsY2/nqubits
+                        
+                # if j[0]==j[1] and filterM:
+                #     Obs_offdiag_filterM_EsX1=np.array(Obs_offdiag_filterM_EsX1)
+                #     Obs_offdiag_filterM_EsY1=np.array(Obs_offdiag_filterM_EsY1)
+                #     Obs_offdiag_filterM1=np.array(Obs_offdiag_filterM1)
+                #     # sortO=np.argsort(Obs_offdiag_filterM1)
+                #     # Obs_offdiag_filterM1=Obs_offdiag_filterM1[sortO]
+                #     # Obs_offdiag_filterM_EsX1=Obs_offdiag_filterM_EsX1[sortO]
+                #     # Obs_offdiag_filterM_EsY1=Obs_offdiag_filterM_EsY1[sortO]
+                #     # # Obs_offdiag_filterM1=np.sort(Obs_offdiag_filterM1)
+                #     # [Obs_offdiag_filterM_EsX1,Obs_offdiag_filterM_EsY1,Obs_offdiag_filterM1] = filterdegenoffdiag(Obs_offdiag_filterM1,Obs_offdiag_filterM_EsX1,Obs_offdiag_filterM_EsY1,j[0],0.000001)
+             
+                #     Obs_offdiag_filterM_EsX1=np.array(Obs_offdiag_filterM_EsX1)
+                #     Obs_offdiag_filterM_EsY1=np.array(Obs_offdiag_filterM_EsY1)
+                Obs_offdiag_filterM1=np.array(Obs_offdiag_filterM1)
+                # Obs_offdiag_filterM2=np.array(Obs_offdiag_filterM2)
+                    #f2 calculation
+                    
+                
+                if j[0]==j[1]:
+                    if Obs1_name[-4]=='0':
+                        with open('Heis_'+Obs1_name+'//'+'pickles//'+'Q='+str(nqubits)+'T_Obs_diag_filterJ='+str(j[0])+'_Delta='+str(Delta)+'Ladder.pickle', 'rb') as f:
+                            [Obs_diag_filterM_EsX1, Obs_diag_filterM1]=pickle.load(f)
+                        Obs_diag_filterM_EsX1=Obs_diag_filterM_EsX1
+                        
+                        # Dsort=np.argsort(Obs_diag_filterM1)
+                        # Obs_diag_filterM1=Obs_diag_filterM1[Dsort]
+                        # Obs_diag_filterM_EsX1=Obs_diag_filterM_EsX1[Dsort]
+                        # [Obs_diag_filterM_EsX1,Obs_diag_filterM1] = filterdegen(Obs_diag_filterM1,Obs_diag_filterM_EsX1,j[0])
+                        # Obs_diag_filterM_EsX1=np.array(Obs_diag_filterM_EsX1)
+                        # Obs_diag_filterM1=np.array(Obs_diag_filterM1)
+                        # Obs_offdiag_filterM_EsX1.append(Obs_diag_filterM_EsX1)
+                        # Obs_offdiag_filterM1.append(Obs_diag_filterM1)
+                        Obs_offdiag_filterM_EsX1=np.append(Obs_offdiag_filterM_EsX1,Obs_diag_filterM_EsX1)
+                        Obs_offdiag_filterM_EsY1=np.append(Obs_offdiag_filterM_EsY1,Obs_diag_filterM_EsX1)
+                        Obs_offdiag_filterM1=np.append(Obs_offdiag_filterM1,Obs_diag_filterM1)
+                    # if Obs2_name[-4]=='0':
+                    #     with open('Heis_'+Obs2_name+'//'+'pickles//'+'Q='+str(nqubits)+'T_Obs_diag_filterJ='+str(j[0])+'_Delta='+str(Delta)+'Ladder.pickle', 'rb') as f:
+                    #         [Obs_diag_filterM_EsX2, Obs_diag_filterM2]=pickle.load(f)
+                    #     Obs_diag_filterM_EsX2=Obs_diag_filterM_EsX2/nqubits
+                    #     # Obs_offdiag_filterM_EsX2.append(Obs_diag_filterM_EsX2)
+                    #     # Obs_offdiag_filterM2.append(Obs_diag_filterM2)
+                    #     Obs_offdiag_filterM_EsX2=np.append(Obs_offdiag_filterM_EsX2,Obs_diag_filterM_EsX2)
+                    #     Obs_offdiag_filterM_EsY2=np.append(Obs_offdiag_filterM_EsY2,Obs_diag_filterM_EsX2)
+                    #     Obs_offdiag_filterM2=np.append(Obs_offdiag_filterM2,Obs_diag_filterM2)
+                    
+                    
+                len1=len(Obs_offdiag_filterM_EsX1)
+                # len2=len(Obs_offdiag_filterM_EsX2)
+                    
+                if 'shm1' not in locals():
+                    shm1= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsX1.nbytes, name='EsX1_SHARED'+varname)
+                    EsX1_SHARED = np.ndarray(len1, dtype=np.float32, buffer=shm1.buf)
+                    EsX1_SHARED[:] = Obs_offdiag_filterM_EsX1[:]  # Copy the original data into shared memory
+                else:
+                    shm1.close()
+                    shm1.unlink()
+                    time.sleep(timeout)
+                    shm1= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsX1.nbytes, name='EsX1_SHARED'+varname)
+                    EsX1_SHARED =  np.ndarray(len1, dtype=np.float32, buffer=shm1.buf)
+                    EsX1_SHARED[:] = Obs_offdiag_filterM_EsX1[:]  # Copy the original data into shared memory
+                
+                if 'shm2' not in locals():
+                    shm2= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsY1.nbytes, name='EsY1_SHARED'+varname)
+                    EsY1_SHARED =  np.ndarray(len1, dtype=np.float32, buffer=shm2.buf)
+                    EsY1_SHARED[:] = Obs_offdiag_filterM_EsY1[:]  # Co
+                else:
+                    shm2.close()
+                    shm2.unlink()
+                    time.sleep(timeout)
+                    shm2= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsY1.nbytes, name='EsY1_SHARED'+varname)
+                    EsY1_SHARED = np.ndarray(len1, dtype=np.float32, buffer=shm2.buf)
+                    EsY1_SHARED[:] = Obs_offdiag_filterM_EsY1[:]  # Co
+                
+                if 'shm3' not in locals():
+                    shm3= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM1.nbytes, name='M1_SHARED'+varname)
+                    M1_SHARED = np.ndarray(len1, dtype=np.float32, buffer=shm3.buf)
+                    M1_SHARED[:] = Obs_offdiag_filterM1[:]  # Co     
+                else:
+                    shm3.close()
+                    shm3.unlink()
+                    time.sleep(timeout)
+                    shm3= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM1.nbytes, name='M1_SHARED'+varname)
+                    M1_SHARED = np.ndarray(len1, dtype=np.float32, buffer=shm3.buf)
+                    M1_SHARED[:] = Obs_offdiag_filterM1[:]  # Co     
+                
+                # if 'shm4' not in locals():
+                #     shm4= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsX2.nbytes, name='EsX2_SHARED')
+                #     EsX2_SHARED = np.ndarray(len2, dtype=np.float32, buffer=shm4.buf)
+                #     EsX2_SHARED[:] = Obs_offdiag_filterM_EsX2[:]  # Copy the original data into shared memory
+                # else:
+                #     shm4.close()
+                #     shm4.unlink()
+                #     shm4= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsX2.nbytes, name='EsX2_SHARED')
+                #     EsX2_SHARED =  np.ndarray(len2, dtype=np.float32, buffer=shm4.buf)
+                #     EsX2_SHARED[:] = Obs_offdiag_filterM_EsX2[:]  # Copy the original data into shared memory
+                   
+                # if 'shm5' not in locals():           
+                #     shm5= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsY2.nbytes, name='EsY2_SHARED')
+                #     EsY2_SHARED = np.ndarray(len2, dtype=np.float32, buffer=shm5.buf)
+                #     EsY2_SHARED[:] = Obs_offdiag_filterM_EsY2[:]  # Co
+                # else:
+                #     shm5.close()
+                #     shm5.unlink()
+                #     shm5= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM_EsY2.nbytes, name='EsY2_SHARED')
+                #     EsY2_SHARED = np.ndarray(len2, dtype=np.float32, buffer=shm5.buf)
+                #     EsY2_SHARED[:] = Obs_offdiag_filterM_EsY2[:]  # Co
+                
+                # if 'shm6' not in locals():
+                #     shm6= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM2.nbytes, name='M2_SHARED')
+                #     M2_SHARED = np.ndarray(len2, dtype=np.float32, buffer=shm6.buf)
+                #     M2_SHARED[:] = Obs_offdiag_filterM2[:]  # Co   
+                # else:
+                #     shm6.close()
+                #     shm6.unlink()
+                #     shm6= shared_memory.SharedMemory(create=True, size=Obs_offdiag_filterM2.nbytes, name='M2_SHARED')
+                #     M2_SHARED = np.ndarray(len2, dtype=np.float32, buffer=shm6.buf)
+                #     M2_SHARED[:] = Obs_offdiag_filterM2[:]  # Co   
+                omegasf2=np.arange(-omega2_limits,omega2_limits+ 0.001,omega2_step)
+                
+           
+                
+         
+                for E0 in E0s:
+                    
+                    Es=np.arange(E0-omega2_limits/2,E0+omega2_limits/2 +0.001,omega2_step/2 )
+                    f2_1_total=np.zeros([len(Es),1])
+                    
+                    if True:#unique_jj1[j][0] in chooseJs:
+                
+                        # omegaEf2=omegasf2[Eind]
+                        print('len omegas = ' +str(len(omegasf2)))
+                        print('starting j=')
+                        print(str(j))
+                        # omegasf2=[0.2]
+                        f2_1=np.zeros(len(omegasf2))
+                        f2_2=np.zeros(len(omegasf2))
+                        
+                        # AvSqr_1=np.zeros(len(omegasf2))
+                        # AvSqr_2=np.zeros(len(omegasf2))
+                        
+                        R_AB=np.zeros(len(omegasf2))
+                        # R_AB_pairs=np.zeros(len(omegasf2))
+                        # f2=np.zeros(len(omegasf2))
+                        
+                        
+    
+                       
+                
+                       
+                        
+                        print('MT 1')
+                        with multiprocessing.Manager() as manager:
+                            result_queues=[]
+                            
+                            running_processes=0
+                            processes = []
+        
+                            
+                            for iiii in range(len(omegasf2)):
+                                
+                                omegaEf2=omegasf2[iiii]
+                                Ef2 = Es[iiii]
+                                
+                                
+                              
+                                if running_processes<=processlimit and iiii<len(omegasf2):
+                                    
+                                    print('starting process '+str(iiii))
+                                    result_queues.append(manager.Queue())
+                
+            
+                                    # ChunktaskByOmegas(iiii,j,'EsX1_SHARED','EsY1_SHARED', 'M1_SHARED','EsX2_SHARED','EsY2_SHARED', 'M2_SHARED',len(Obs_offdiag_filterM_EsX1), Ef2,dvalf2,0.5, densityOSall,DOSwindow,  result_queues[-1])
+                                    # ChunktaskByOmegas(iiii,j,'EsX1_SHARED','EsY1_SHARED', 'M1_SHARED','EsX2_SHARED','EsY2_SHARED', 'M2_SHARED',len(Obs_offdiag_filterM_EsX1), Ef2,dvalf2,omegaEf2, densityOSall,DOSwindow,  result_queues[-1])
+                
+                                    process = multiprocessing.Process(target=ChunktaskByOmegas, args=(iiii,j,'EsX1_SHARED'+varname,'EsY1_SHARED'+varname, 'M1_SHARED'+varname,'EsX2_SHARED'+varname,'EsY2_SHARED'+varname, 'M2_SHARED'+varname,len(Obs_offdiag_filterM_EsX1), Ef2,dvalf2,omegaEf2, densityOSall,DOSwindow,  result_queues[-1])) 
+                                    process.daemon=True
+                                    process.start()
+                                    processes.append(process)
+                                    
+                                    running_processes+=1
+                            
+                                elif running_processes>=processlimit and iiii<len(omegasf2):
+                                    print('else continue')
+                                    processcount=0
+                                    while processcount<running_processes:
+                                        if processes[processcount].exitcode==0 or processes[processcount].exitcode==1:
+                                            process.join()
+                                            processcount=processcount+1
+                                            print('MT 1 process joined')
+                                        else:
+                                            time.sleep(1)
+        
+                                    
+                                    running_processes=0
+                
+                                    print('MT 1 all process joined')
+                                        # print(A)
+                                    # print("sdsaa")
+                                    for result_queue in result_queues:
+                                        while result_queue.qsize()>0:
+                                            multi_output=(result_queue.get())
+                                            queueind=multi_output[0]
+                                            f2_1[queueind]=multi_output[1]
+                                            f2_2[queueind]=multi_output[2]
+                                            R_AB[queueind]=multi_output[3]
+                                  
+                                    print('MT 1 result read')
+                            
+                                    processes=[]
+                                    result_queues=[]
+                                    running_processes=0
+                                    
+                                    
+                                    print('starting process '+str(iiii))
+                                    result_queues.append(manager.Queue())
+                
+         
+                      
+                     
+                                    process = multiprocessing.Process(target=ChunktaskByOmegas, args=(iiii,j,'EsX1_SHARED'+varname,'EsY1_SHARED'+varname, 'M1_SHARED'+varname,'EsX2_SHARED'+varname,'EsY2_SHARED'+varname, 'M2_SHARED'+varname,len(Obs_offdiag_filterM_EsX1), Ef2,dvalf2,omegaEf2, densityOSall,DOSwindow,  result_queues[-1])) 
+                                    process.daemon=True
+                                    process.start()
+                                    processes.append(process)
+                                    
+                                    running_processes+=1
+        
+                                else:
+                                    print('else final')
+                                    processcount=0
+                                    while processcount<running_processes:
+                                        if processes[processcount].exitcode==0 or processes[processcount].exitcode==1:
+                                            process.join()
+                                            processcount=processcount+1
+                                            print('MT 1 process joined')
+                                        else:
+                                            time.sleep(1)
+        
+                                    running_processes=0
+                
+                                    print('MT 1 all process joined')
+                                        # print(A)
+                                    # print("sdsaa")
+                                    for result_queue in result_queues:
+                                        while result_queue.qsize()>0:
+                                            multi_output=(result_queue.get())
+                                            queueind=multi_output[0]
+                                            f2_1[queueind]=multi_output[1]
+                                            f2_2[queueind]=multi_output[2]
+                                            R_AB[queueind]=multi_output[3]
+                                  
+                                    print('MT 1 result read')
+                            
+                                    processes=[]
+                                    result_queues=[]
+                                    running_processes=0
+                                
+                            print('MT 1 final result read')
+                            for process in processes:
+                                process.join()
+                            for result_queue in result_queues:
+                                while result_queue.qsize()>0:
+                                    multi_output=(result_queue.get())
+                                    queueind=multi_output[0]
+                                    f2_1[queueind]=multi_output[1]
+                                    f2_2[queueind]=multi_output[2]
+                                    R_AB[queueind]=multi_output[3]
+                                # X1=[]
+                                # X2=[]
+                                # Z=[]
+                                # ddd=0
+                                # for e in Esf2:
+                                #     X1.append(e[0])
+                                #     X2.append(e[1])
+                                #     Z.append(Obs_offdiag_filterM[indsf2[ddd]])
+                                #     # print([e[0],e[1]])
+                                #     # print(Obs_offdiag_filterM[indsf2[ddd]])
+                                #     ddd=ddd+1
+                                    
+                                # plt.scatter(X1,X2, c=Z)
+                                # plt.colorbar()
+                                # plt.show()
+                                
+                                # X1=[]
+                                # X2=[]
+                                # for e in Esf2test:
+                                #     X1.append(e[0])
+                                #     X2.append(e[1])
+                                # plt.scatter(X1,X2)
+                                # plt.show()
+                                
+                            # DebugFs.append([j,f2_1 ])
+                            
+    
+                        
+                        # with open('Heis_'+Obs1_name+'//pickles//'+'Q='+str(nqubits)+'f2_1_s='+str(j)+' E='+str(Ef2)+'nu='+str(nu)+'VAR.pickle', 'wb') as f:
+                        #     pickle.dump([f2_1,omegasf2,j], f)
+                            
+                        # with open('Heis_'+Obs2_name+'\\pickles\\'+'Q='+str(nqubits)+'f2_2s='+str(j)+' E='+str(Ef2)+'nu='+str(nu)+'VAR.pickle', 'wb') as f:
+                        #     pickle.dump([f2_2,omegasf2,j], f)
+                    
+                        # with open('Heis_'+Obs1_name+'\\pickles\\'+'Q='+str(nqubits)+'R_AB_s='+str(j)+' E='+str(Ef2)+'nu='+str(nu)+'VAR.pickle', 'wb') as f:
+                        #     pickle.dump([R_AB,omegasf2,j], f)
+                                
+                    plt.plot(omegasf2,f2_1)
+                    title='Q= '+str(nqubits)+' f2  at E='+str(Ef2)+' S='+str(j[0])+' '+str(j[1])+'nu='+str(nu)+' ' + str(Obs1_name)
+                    plt.ylabel('|f|^2 ')
+                    plt.xlabel('Omega')
+                    plt.title(title)
+                    # plt.savefig('Heis_'+Obs1_name+'_plots//'+title+'.jpg',dpi=300) 
+                    plt.show()
+                                
+                    with open('FDT//Heis_'+Obs1_name+'_Q='+str(nqubits)+'f2_E_omegas_s='+str(j)+' E0='+str(E0)+'nu='+str(nu)+'.pickle', 'wb') as f:
+                        pickle.dump([f2_1,omegasf2,j,omega2_step,dvalf2], f)
+    
+                    print('FDT//Heis_'+Obs1_name+'_Q='+str(nqubits)+'f2_E_omegas_s='+str(j)+' E0='+str(E0)+'nu='+str(nu)+'.pickle') 
+                    
+# TEND=time.time()
+# print("Time elapsed:")
+# print(TEND-TSTART)

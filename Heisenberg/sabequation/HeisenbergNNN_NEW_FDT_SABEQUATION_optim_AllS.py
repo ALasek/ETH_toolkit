@@ -38,6 +38,7 @@ import random
 
 from multiprocessing import shared_memory
 import multiprocessing
+import argparse
 
 def part_tr_sp(rho,n,m):
     #trace-out all but 1st m qubits
@@ -410,6 +411,19 @@ def interpolate_missing(arr):
     return arr
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Assemble the NAETH SAB equation for all configured spin sectors.")
+    parser.add_argument("--nqubits", nargs="+", type=int, default=[12], help="System sizes to process")
+    parser.add_argument("--betas", nargs="+", type=float, default=[0.0], help="Beta values / energy centers")
+    parser.add_argument("--obs", default="ObsT00midJD", help="Observable used for SAB assembly")
+    parser.add_argument("--obs-readf2", default="ObsT00midJD", help="Observable name used when reading f2 files")
+    parser.add_argument("--omega-range", type=float, default=8, help="SAB omega range")
+    parser.add_argument("--delta-omega", type=float, default=0.1, help="SAB omega bin width")
+    parser.add_argument("--delta-omega-ffunction", type=float, default=0.2, help="f-function omega bin width")
+    parser.add_argument("--threshold-mult", type=float, default=0.07, help="Ratio plot threshold multiplier")
+    parser.add_argument("--checkrange", type=int, default=500, help="Eigenstate search window around target energy")
+    parser.add_argument("--delta", type=float, default=1.0, help="Heisenberg anisotropy")
+    parser.add_argument("--random-frac", type=float, default=0.3, help="First-bond strengthening fraction")
+    args = parser.parse_args()
     
     
     
@@ -426,36 +440,36 @@ if __name__ == "__main__":
     
     # time.sleep(60*60)
     
-    nqubitsA=[12]
+    nqubitsA=args.nqubits
     # Es=[0.0,4.0, 7.3, 8.0, 11.0, 14.0]
     Es=[0.0]
     
     # betas=[-0.2,0.0,0.2]
-    betas=[0.0]
+    betas=args.betas
     
     if len(betas)>0:
         Es=betas
     
     skipCorr=True
     
-    thresholdMult=0.07
+    thresholdMult=args.threshold_mult
     
-    OmegaRange=8
+    OmegaRange=args.omega_range
     
     DualObs=False
         
     doHeff=False
     
-    checkrange=500
+    checkrange=args.checkrange
     
     ErangeAveraging=0.1
-    deltaOmegaFfunction=0.2
+    deltaOmegaFfunction=args.delta_omega_ffunction
     
     
     
     # omega_resolution=45
-    Obs1_name_readf2='ObsT00midJD'
-    Obs1_name='ObsT00midJD'
+    Obs1_name_readf2=args.obs_readf2
+    Obs1_name=args.obs
     
     if DualObs:
         Obs2_name='ObsT1m1mid'
@@ -472,7 +486,7 @@ if __name__ == "__main__":
     
     statem=0
     
-    deltaOmega=0.1
+    deltaOmega=args.delta_omega
     
     timeSAB=True
     Tsteps=150
@@ -482,9 +496,9 @@ if __name__ == "__main__":
     SolveH=False
     #nqubitsA=[6,7,8,9,10,11,12]
     
-    Delta=1
+    Delta=args.delta
     
-    random_frac=0.3
+    random_frac=args.random_frac
     
     hist_size=35
     

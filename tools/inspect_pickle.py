@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import argparse
-import pickle
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+from eth_toolkit.io import load_pickle
 
 try:
     import numpy as np
@@ -84,8 +85,7 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        with args.path.open("rb") as handle:
-            value = pickle.load(handle)
+        value = load_pickle(args.path)
     except ModuleNotFoundError as exc:
         raise SystemExit(
             f"Could not import dependency {exc.name!r} needed to unpickle {args.path}. "

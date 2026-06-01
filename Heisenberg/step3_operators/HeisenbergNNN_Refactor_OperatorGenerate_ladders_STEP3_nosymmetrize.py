@@ -32,6 +32,7 @@ import psutil
 import multiprocessing
 import concurrent.futures
 import glob
+import argparse
 # from quick_queue import QQueue
 
 
@@ -961,12 +962,24 @@ def collectparts_final(offdiagdict, Obsname, maxqubits, remove):
             
     
 if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser(description="STEP3 observable projection and matrix-element statistics.")
+    parser.add_argument("--nqubits", type=int, default=14, help="System size to process")
+    parser.add_argument("--obs", default="ObsT10mid", help="Observable name, for example ObsT10mid")
+    parser.add_argument("--processlimit", type=int, default=20, help="Maximum worker processes")
+    parser.add_argument("--offdiag-chunklimit", type=int, default=1200, help="Off-diagonal chunk size")
+    parser.add_argument("--remake-obs", action="store_true", default=True, help="Recompute the observable matrix")
+    parser.add_argument("--use-cached-obs", action="store_false", dest="remake_obs", help="Load cached observable matrix")
+    parser.add_argument("--delta", type=float, default=1.0, help="Heisenberg anisotropy")
+    parser.add_argument("--random-frac", type=float, default=0.3, help="First-bond strengthening fraction")
+    parser.add_argument("--memtimeout", type=float, default=15, help="Memory log interval in seconds")
+    args = parser.parse_args()
     
     TSTART=time.time()
     
-    processlimit=20
+    processlimit=args.processlimit
     
-    offdiag_chunklimit=1200
+    offdiag_chunklimit=args.offdiag_chunklimit
     
     offdiagpartsremove=False
     
@@ -974,7 +987,7 @@ if __name__ == "__main__":
     
     justLHSRHS=False
     
-    RemakeObs=True
+    RemakeObs=args.remake_obs
     
     OBSDDIRECT=False
     
@@ -1001,15 +1014,15 @@ if __name__ == "__main__":
     prune=False
     prunefrac=0.5
     
-    nqubits=14
-    Obs_name='ObsT10mid'
-    memtimeout=15
+    nqubits=args.nqubits
+    Obs_name=args.obs
+    memtimeout=args.memtimeout
 
     #nqubitsA=[6,7,8,9,10,11,12]
     
-    Delta=1
+    Delta=args.delta
     
-    random_frac=0.3
+    random_frac=args.random_frac
     
     hist_size=35
     

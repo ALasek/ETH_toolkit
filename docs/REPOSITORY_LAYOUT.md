@@ -1,80 +1,45 @@
 # Repository Layout
 
-## Core Directories
+This file describes the current public checkout. It intentionally excludes
+historical files that are not present in this repository.
 
-- `Heisenberg/`
-  Core Heisenberg-chain, NAETH, and FDT paper workflow plus generated data folders and historical branches.
-- `matlab/`
-  MATLAB utilities used for state construction and selected post-processing steps.
-- `statesSM/`
-  Spin-sector state data and placeholders.
-- `statesSMparts/`
-  Intermediate state-construction output.
-- `tools/`
-  Small helper scripts added during the open-source cleanup to inspect outputs and summarize the repository.
+## Top level
 
-## Top-Level Python Scripts
+- `README.md` - project overview, installation, quick example, citation.
+- `pyproject.toml` - Python package metadata and test configuration.
+- `requirements.txt` - runtime dependencies for the original research scripts.
+- `CITATION.cff` - GitHub-compatible software and paper citation metadata.
+- `CONTRIBUTING.md` - setup and contribution guidance.
+- `MakeFolderStruct.py` - creates generated-output directories.
+- `PlotVars.py` - aggregates precomputed variance-ratio pickles.
+- `eth_toolkit/` - reusable helper package for small examples and tests.
+- `examples/` - quick runnable examples that do not require paper data.
+- `tests/` - smoke tests for helpers and tiny-system behavior.
+- `tools/` - utility scripts for inspecting pickles and repository contents.
+- `docs/` - workflow, file-reference, and release-maintenance documentation.
+- `Heisenberg/` - main research scripts for the SU(2)-symmetric Heisenberg workflow.
 
-Recommended top-level entry points:
+## Heisenberg subtree
 
-- `TFIM_scanN_findBetaOnly.py`
-- `TFIM_scanN.py`
-- `TFIM.py`
-- `PlotVars.py`
-- `MakeFolderStruct.py`
+- `step1_basis/` - coupled-spin basis construction.
+- `step2_hamiltonian/` - Heisenberg Hamiltonian block diagonalization.
+- `step3_operators/` - observable projection and matrix-element statistics.
+- `step4_f2/` - transition-function calculations.
+- `betasearch/` - inverse-temperature and spin-chemical-potential scans.
+- `sabequation/` - generalized FDT/SAB assembly and analysis.
+- `singlewindow/` - smaller direct-eigenstate FDT checks.
+- `plots/` - plotting scripts for generated data.
+- `matlab_conversion/` - Python/MATLAB sparse-data conversion helpers.
+- `utils/` - diagnostics for generated outputs.
 
-Exploratory or supporting top-level scripts:
+## Generated outputs
 
-- `Heisenberg.py`
-- `HeisenbergNN.py`
-- `HeisenbergNNN.py`
-- `InitialStateAnomalous.py`
-- `Jade_HW.py`
-- `GeneratePlaceholdersStatesSM.py`
+Generated numerical files are ignored by git. Typical output directories include
+`statesSM/`, `statesSMparts/`, `Heisenberg/pickles/`, `Heisenberg/logs/`,
+`Heisenberg/FDT/`, and per-observable `Heisenberg/Heis_*/pickles/` folders.
 
-Likely historical experiments / development tests:
+Run this from the repository root to create the expected directory tree:
 
-- `SharedClassTest.py`
-- `SharedClassTest2.py`
-- `SharedClassTest_individuallocks.py`
-- `SharedClassTest_stackresults.py`
-- `SharedClassTest_stackresultslist.py`
-- `Gauusian2Dtest.py`
-
-## Heisenberg Core Files
-
-Best current paper-workflow chain:
-
-- `ClebschLadder_Splitwork2_sparse_parallel_STEP1.py`
-- `HeisenbergNNN_BlockDiag_optim_splitM_savebyM_STEP2.py`
-- `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3.py`
-- `HeisenbergNNN_transition_R_ab_corr_Refactor_parallel_STEP4_paperV2.py`
-- `HeisenbergNNN_PLOTS_main.py`
-- `HeisenbergNNN_transition_R_ab_corr_PLOTS.py`
-
-See also:
-
-- `Heisenberg/README.md`
-- `Heisenberg/PAPER_PIPELINE.md`
-- `Heisenberg/PIPELINE_MANIFEST.md`
-
-## Heisenberg Subtree Conventions
-
-The `Heisenberg/` directory contains several naming patterns.
-
-- `*_DEBUG.py`, `*_VERIFY.py`, `*_TEST.py`
-  Debugging or verification branches.
-- `*_paper.py`, `*_paper2.py`, `*_paperV2.py`
-  Paper-oriented variants preserved from the original workflow.
-- `old code/`
-  Explicit archive of superseded scripts.
-- `FDT/`, `images/`, `logs/`, `pickles/`
-  Output folders and analysis byproducts.
-- `sparseMKL/`, `sparsetest/`
-  Low-level sparse-matrix experiments and compiled helpers.
-
-## Practical Guidance
-
-- Do not assume identical-looking scripts are all necessary for reproduction. Prefer the workflows in `docs/WORKFLOWS.md`.
-- Keep generated results out of the repository unless they are small and intentionally part of the release.
-- If you later trim the tree for a public archive, delete only after checking which filenames are referenced by the paper, notebooks, or supplementary material.
+```bash
+python MakeFolderStruct.py
+```

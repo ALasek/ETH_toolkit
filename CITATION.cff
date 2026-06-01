@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the associated paper and this repository."
+type: software
+title: "ETH_toolkit"
+authors:
+  - family-names: Lasek
+    given-names: Aleksander
+repository-code: "https://github.com/ALasek/ETH_toolkit"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Kubo-Martin-Schwinger relation for energy eigenstates of SU(2)-symmetric quantum many-body systems"
+  authors:
+    - family-names: Noh
+      given-names: Jae Dong
+    - family-names: Lasek
+      given-names: Aleksander
+    - family-names: LeSchack
+      given-names: Jade
+    - family-names: "Yunger Halpern"
+      given-names: Nicole
+  journal: "APL Quantum"
+  volume: 3
+  issue: 2
+  year: 2026
+  doi: "10.1063/5.0308181"
+  url: "https://pubs.aip.org/aip/apq/article/3/2/026103/3386412/Kubo-Martin-Schwinger-relation-for-energy"

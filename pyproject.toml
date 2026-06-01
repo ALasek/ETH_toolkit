@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eth-toolkit"
+version = "0.1.0"
+description = "Numerical tools for ETH and non-Abelian thermalization calculations in spin-chain models."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+  { name = "Aleksander Lasek" },
+]
+dependencies = [
+  "numpy",
+  "scipy",
+  "matplotlib",
+  "qutip",
+  "scikit-learn",
+  "psutil",
+  "pympler",
+  "h5py",
+  "numba",
+  "csr",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+]
+
+[project.scripts]
+eth-tiny-heisenberg = "eth_toolkit.examples:tiny_heisenberg_main"
+
+[tool.setuptools.packages.find]
+include = ["eth_toolkit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

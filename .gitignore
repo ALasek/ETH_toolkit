@@ -55,6 +55,7 @@ Thumbs.db
 # Build directories
 build/
 dist/
+*.egg-info/
 bin/
 Debug/
 Release/

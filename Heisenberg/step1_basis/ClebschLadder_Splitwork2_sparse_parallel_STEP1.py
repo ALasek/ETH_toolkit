@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt
 import psutil, os
 import glob
 import ctypes
+import argparse
 
 class Psi:
     def __init__(self, data,j):
@@ -411,13 +412,21 @@ def collectparts_thrV2Final(maxqubits,targets,shared_collidle):
     
 if __name__ == "__main__":
 
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--maxqubits", type=int, default=14, help="System size to generate")
+    parser.add_argument("--timeout", type=float, default=10, help="Collector polling interval in seconds")
+    parser.add_argument("--filelimit", type=int, default=6, help="Maximum part files collected per pass")
+    parser.add_argument("--partmin", type=int, default=3, help="Minimum part files before collection")
+    parser.add_argument("--check", action="store_true", help="Enable additional state checks where implemented")
+    args = parser.parse_args()
+
     TSTART=time.time()
     
-    Check=False
-    maxqubits=14
-    timeout=10
-    filelimit=6
-    partmin=3
+    Check=args.check
+    maxqubits=args.maxqubits
+    timeout=args.timeout
+    filelimit=args.filelimit
+    partmin=args.partmin
     
     timer=0
     maxS=maxqubits//2

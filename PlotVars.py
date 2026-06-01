@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import pickle
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from eth_toolkit.io import load_pickle
 
 
 DEFAULT_OBSERVABLES = ["Zmid", "Xmid", "ZZmid", "XXmid"]
@@ -14,8 +15,7 @@ DEFAULT_WINDOWS = [0.01, 0.03, 0.05, 0.075, 0.1, 0.15]
 
 
 def load_variance_ratio(path: Path) -> tuple:
-    with path.open("rb") as handle:
-        return pickle.load(handle)
+    return load_pickle(path)
 
 
 def main() -> None:

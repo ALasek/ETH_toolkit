@@ -9,7 +9,7 @@ paper workflow and which ones look like alternates.
 | --- | --- | --- | --- |
 | STEP1 | `ClebschLadder_Splitwork2_sparse_parallel_STEP1.py` | High | Explicitly named STEP1 and writes basis-state files used by STEP2. |
 | STEP2 | `HeisenbergNNN_BlockDiag_optim_splitM_savebyM_STEP2.py` | High | Explicitly named STEP2 and reads `statesSM` outputs from STEP1. |
-| STEP3 | `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3.py` | High | Produces DOS, diagonal, off-diagonal, and `jjs` files consumed by STEP4 and plotting scripts. |
+| STEP3 | `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_nosymmetrize.py` | High | Produces DOS, diagonal, off-diagonal, and `jjs` files consumed by STEP4 and plotting scripts. |
 | STEP4 | `HeisenbergNNN_transition_R_ab_corr_Refactor_parallel_STEP4_paperV2.py` | Medium | Best match for two-observable `f2` + `R_AB` extraction; other paper variants keep more logic commented out. |
 | Plotting | `HeisenbergNNN_PLOTS_main.py`, `HeisenbergNNN_transition_R_ab_corr_PLOTS.py` | Medium | Clear consumers of STEP3 and STEP4 outputs, but exact final-figure variants still need confirmation. |
 
@@ -17,7 +17,7 @@ paper workflow and which ones look like alternates.
 
 ### Primary
 
-- `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3.py`
+- `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_nosymmetrize.py`
 
 Evidence:
 
@@ -88,7 +88,7 @@ the paper figures are checked manually:
 
 1. `ClebschLadder_Splitwork2_sparse_parallel_STEP1.py`
 2. `HeisenbergNNN_BlockDiag_optim_splitM_savebyM_STEP2.py`
-3. `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3.py`
+3. `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_nosymmetrize.py`
 4. `HeisenbergNNN_transition_R_ab_corr_Refactor_parallel_STEP4_paperV2.py`
 5. `HeisenbergNNN_PLOTS_main.py`
 6. `HeisenbergNNN_transition_R_ab_corr_PLOTS.py`

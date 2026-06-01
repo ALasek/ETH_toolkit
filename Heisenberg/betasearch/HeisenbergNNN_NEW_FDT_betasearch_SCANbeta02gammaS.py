@@ -37,6 +37,7 @@ from scipy.optimize import fsolve
 from scipy.optimize import root_scalar
 
 import sys
+import argparse
 
 def part_tr_sp(rho,n,m):
     #trace-out all but 1st m qubits
@@ -373,18 +374,26 @@ hbar=1
 # betas=[-0.2,-0.1,0.0,0.1,0.2]
 # betas=np.linspace(-0.2,0.2,16)
 
+parser = argparse.ArgumentParser(description="Find beta and spin chemical potential gamma(S) for SAB inputs.")
+parser.add_argument("--nqubits", type=int, default=12, help="System size to process")
+parser.add_argument("--betas", nargs="+", type=float, default=[0.0], help="Beta values to scan")
+parser.add_argument("--target-s", nargs="+", type=int, default=None, help="Target S sectors; defaults to 1..N/2-1")
+parser.add_argument("--gamma-guess", type=float, default=0.07, help="Initial gamma guess")
+parser.add_argument("--just-s-operator", action="store_true", help="Only build/cache the total-S operator where supported")
+args, _unknown = parser.parse_known_args()
+
 #10=60s
 #12=
 
-nqubits=12
+nqubits=args.nqubits
 
-justSop=False
+justSop=args.just_s_operator
 
-targetSs = np.arange(1, nqubits//2 )
+targetSs = np.array(args.target_s) if args.target_s is not None else np.arange(1, nqubits//2 )
 
 # targetSs = np.arange(2, nqubits//2 )
 
-betas=[0.0]
+betas=args.betas
 
 # targetSs=[1,2,3,4]
 # targetSs=[0,1,2,3]
@@ -399,7 +408,7 @@ betas=[0.0]
 
 #est for 10
 
-gamma2=0.07
+gamma2=args.gamma_guess
 
 # gamma1=x
 

@@ -28,11 +28,11 @@ itself.
    Uses the basis states from STEP1 to assemble and diagonalize Hamiltonian
    blocks, then writes block eigenvectors and solved-spectrum metadata to
    `./pickles/`.
-3. `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3.py`
+3. `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_nosymmetrize.py`
    Builds observable matrices in the block basis, computes diagonal/off-diagonal
    statistics, and writes the histogram pickles and `j-j'` sector files used by
    later analysis and plotting.
-4. `HeisenbergNNN_transition_R_ab_corr_Refactor_parallel_STEP4_paperV2.py`
+4. `HeisenbergNNN_transition_STEP4_FDT.py`
    Reads the STEP3 histogram outputs and extracts `f2`-type functions and
    cross-observable `R_AB` quantities.
 5. `HeisenbergNNN_PLOTS_main.py` and `HeisenbergNNN_transition_R_ab_corr_PLOTS.py`

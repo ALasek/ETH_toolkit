@@ -35,7 +35,7 @@ python step1_basis/ClebschLadder_Splitwork2_sparse_parallel_STEP1.py
 
 Constructs the |S,M⟩ basis states for an N-qubit chain using Clebsch-Gordan coupling. Results are written to `../statesSM/`.
 
-**Edit before running:** `maxqubits` (system size, default 14).
+**Common override:** `--maxqubits` (system size, default 14).
 
 ---
 
@@ -47,7 +47,7 @@ python step2_hamiltonian/HeisenbergNNN_BlockDiag_optim_splitM_savebyM_STEP2.py
 
 Builds H = J Σ(S·S)_{i,i+1} + 0.5J Σ(S·S)_{i,i+2}, projects onto each (S,M) block, and diagonalizes. Writes the full spectrum and all eigenvector blocks to `./pickles/`.
 
-**Edit before running:** `nqubitsA` (list of system sizes), `J`, `Delta`, `random_frac`.
+**Common overrides:** `--nqubits`, `--j`, `--delta`, `--random-frac`.
 
 ---
 
@@ -59,7 +59,7 @@ python step3_operators/HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_nos
 
 Projects the chosen spherical tensor observable onto the eigenbasis. Computes the density of states (DOS) and bins all off-diagonal matrix elements into histograms by (S,S') sector pair and frequency ω. This is the most compute-intensive step. Results go into `./pickles/` and `./Heis_{ObsName}/pickles/`.
 
-**Edit before running:** `nqubits`, `Obs_name` (e.g. `'ObsT00midJD'`), `RemakeObs`.
+**Common overrides:** `--nqubits`, `--obs` (e.g. `ObsT00midJD`), `--use-cached-obs`.
 
 ---
 
@@ -77,7 +77,7 @@ python step4_f2/HeisenbergNNN_transition_STEP4_FDT.py
 python step4_f2/HeisenbergNNN_transition_R_ab_corr_Refactor_parallel_STEP4_paperV2.py
 ```
 
-**Edit before running:** `nqubits`, `Obs1_name`, `omega2_step`, `omega2_limits`, `E0s`, `processlimit`.
+**Common overrides:** `--nqubits`, `--obs1`, `--omega-step`, `--omega-limit`, `--e0`, `--processlimit`.
 
 ---
 
@@ -91,7 +91,7 @@ python betasearch/HeisenbergNNN_NEW_FDT_betasearch_SCANbeta02gammaS.py
 
 For each spin sector S, finds the chemical potential γ such that the grand-canonical ensemble at (β, γ) matches the target ⟨S⟩. Writes `./pickles/{N}_beta={β}betascanS_betasOutTh.pickle`.
 
-**Edit before running:** `nqubits`, `betas`, `targetSs`.
+**Common overrides:** `--nqubits`, `--betas`, `--target-s`.
 
 **Variants** (for exploration, not needed for the main pipeline):
 - `_betasearch_SCAN.py` — broad β grid scan without γ
@@ -112,7 +112,7 @@ python sabequation/HeisenbergNNN_NEW_FDT_SABEQUATION_optim_AllS.py
 
 Assembles S_AB(ω) from the f² functions and eigenvectors, fits ln(S_AB/S_BA) linearly, and saves `SABEQraw` and `fitlinbeta` pickles to `./FDT/`.
 
-**Edit before running:** `nqubitsA`, `betas`, `Obs1_name`, `OmegaRange`, `deltaOmega`, `thresholdMult`, `checkrange`.
+**Common overrides:** `--nqubits`, `--betas`, `--obs`, `--omega-range`, `--delta-omega`, `--threshold-mult`, `--checkrange`.
 
 **Variants:**
 | Script | When to use |

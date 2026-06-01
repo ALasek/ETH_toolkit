@@ -4,26 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
-OBSERVABLE_SUFFIXES = ["00", "10", "11", "1m1", "20", "21", "22", "2m2", "2m1"]
-
-
-def build_required_directories(root: Path) -> list[Path]:
-    required = [
-        root / "statesSM",
-        root / "statesSMparts",
-        root / "Heisenberg",
-        root / "Heisenberg" / "pickles",
-        root / "Heisenberg" / "images",
-        root / "Heisenberg" / "logs",
-    ]
-
-    for suffix in OBSERVABLE_SUFFIXES:
-        observable_dir = root / "Heisenberg" / f"Heis_ObsT{suffix}mid"
-        required.append(observable_dir)
-        required.append(observable_dir / "pickles")
-
-    return required
+from eth_toolkit.paths import build_required_directories
 
 
 def main() -> None:

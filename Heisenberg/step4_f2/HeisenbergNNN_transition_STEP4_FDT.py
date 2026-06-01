@@ -30,6 +30,7 @@ import re
 from multiprocessing import shared_memory
 import multiprocessing
 import random
+import argparse
 
 
 def pauli_sum(sigma,n):
@@ -400,6 +401,17 @@ def ChunktaskByOmegas(qind,j, chunkX1, chunkY1,offdiag_filterM1_chunk,chunkX2, c
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="STEP4 f2 transition-function calculation for FDT/SAB analysis.")
+    parser.add_argument("--nqubits", type=int, default=18, help="System size to process")
+    parser.add_argument("--obs1", default="ObsT00midJD", help="Primary observable name")
+    parser.add_argument("--obs2", default="ObsT10mid", help="Secondary observable name")
+    parser.add_argument("--e0", nargs="+", type=float, default=[12.158451080000003, -11.336200730000002, 0.0], help="Energy centers")
+    parser.add_argument("--processlimit", type=int, default=70, help="Maximum worker processes")
+    parser.add_argument("--omega-step", type=float, default=0.06, help="Frequency bin step")
+    parser.add_argument("--omega-limit", type=float, default=4, help="Positive frequency range limit")
+    parser.add_argument("--dvalf2", type=float, default=0.1, help="f2 bin width parameter")
+    parser.add_argument("--delta", type=float, default=1.0, help="Heisenberg anisotropy tag used in filenames")
+    args = parser.parse_args()
         
     # time.sleep(60*60)
     
@@ -413,12 +425,12 @@ if __name__ == "__main__":
     # choseJs=[[3,3]]
     
     FitOffdiag='G'
-    Obs1_name='ObsT00midJD'
-    Obs2_name='ObsT10mid'
+    Obs1_name=args.obs1
+    Obs2_name=args.obs2
     
     # E0s=[0.0,4.0, 7.3, 8.0, 11.0, 14.0]
     # E0s=[10.751157760000002, -10.055564890000001] 
-    E0s=[12.158451080000003,-11.336200730000002,0.0]
+    E0s=args.e0
     
     k=int(Obs1_name[4])
     
@@ -434,18 +446,18 @@ if __name__ == "__main__":
     
     filterM=False
     
-    processlimit=70
+    processlimit=args.processlimit
     
-    dvalf2=0.1
+    dvalf2=args.dvalf2
      
-    nqubits=18
+    nqubits=args.nqubits
     #nqubitsA=[6,7,8,9,10,11,12]
     
-    Delta=1
+    Delta=args.delta
     
-    omega2_step=0.06#0.020
+    omega2_step=args.omega_step
     
-    omega2_limits=4
+    omega2_limits=args.omega_limit
     
     # Es=np.arange(E0-omega2_limits/2,E0+omega2_limits/2 +0.001,omega2_step/2 )
     

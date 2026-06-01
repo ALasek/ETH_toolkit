@@ -31,6 +31,7 @@ from mpl_toolkits.mplot3d import Axes3D
 import multiprocessing
 import psutil
 import time
+import argparse
 
 def part_tr_sp(rho,n,m):
     #trace-out all but 1st m qubits
@@ -296,24 +297,32 @@ def writeLog(string,n):
 if __name__ == "__main__":
 # time.sleep(60*60*3)
 
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--nqubits", nargs="+", type=int, default=[8], help="System sizes to run")
+    parser.add_argument("--j", type=float, default=1.0, help="Nearest-neighbour coupling")
+    parser.add_argument("--delta", type=float, default=1.0, help="Heisenberg anisotropy")
+    parser.add_argument("--random-frac", type=float, default=0.3, help="First-bond strengthening fraction")
+    parser.add_argument("--memtimeout", type=float, default=15, help="Memory log interval in seconds")
+    args = parser.parse_args()
+
     
     TSTART=time.time()
     
-    J=1
+    J=args.j
     #h=0.5
     #g=1.05
     
     
     
-    nqubitsA=[8]
+    nqubitsA=args.nqubits
     
-    memtimeout=15
+    memtimeout=args.memtimeout
     
     #nqubitsA=[6,7,8,9,10,11,12]
     
-    Delta=1
+    Delta=args.delta
     
-    random_frac=0.3
+    random_frac=args.random_frac
     
     hist_size=35
     

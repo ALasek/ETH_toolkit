@@ -43,7 +43,7 @@ These files are the main input to STEP3.
 
 ## STEP3: Observable Construction And Matrix-Element Statistics
 
-- Primary script: `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3.py`
+- Primary script: `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_nosymmetrize.py`
 - Likely alternates:
   - `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_finishoffdiag.py`
   - `HeisenbergNNN_Refactor_OperatorGenerate_ladders_STEP3_DEBUG.py`
